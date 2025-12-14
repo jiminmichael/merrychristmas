@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yuki Coin - Liquidity Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .info-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .info-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .info-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-item label {
+            display: block;
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .info-item .value {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .transaction-link {
+            margin-top: 10px;
+            display: block;
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .transaction-link:hover {
+            text-decoration: underline;
+        }
+
+        textarea {
+            font-family: monospace;
+            resize: vertical;
+        }
+
+        small {
+            display: block;
+            margin-top: 5px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎌 Yuki Coin</h1>
+            <p>Liquidity Management Dashboard</p>
+        </div>
+
+        <div class="content">
+            <div class="alert alert-success" id="successAlert"></div>
+            <div class="alert alert-error" id="errorAlert"></div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px;">Processing transaction...</p>
+            </div>
+
+            <div class="info-section">
+                <h2>📊 Account Information</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <label>Token Balance</label>
+                        <div class="value" id="tokenBalance">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <label>BNB Balance</label>
+                        <div class="value" id="bnbBalance">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <label>LP Token Balance</label>
+                        <div class="value" id="lpBalance">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <label>Token Price</label>
+                        <div class="value" id="tokenPrice">Loading...</div>
+                    </div>
+                </div>
+                <button class="btn" onclick="refreshInfo()" style="margin-top: 15px; background: #28a745;">🔄 Refresh Info</button>
+            </div>
+
+            <div class="info-section">
+                <h2>ℹ️ Token Information</h2>
+                <div class="info-grid" id="tokenInfoGrid">
+                    <div class="info-item">
+                        <label>Token Name</label>
+                        <div class="value" id="tokenName">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <label>Token Symbol</label>
+                        <div class="value" id="tokenSymbol">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <label>Total Supply</label>
+                        <div class="value" id="totalSupply">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <label>Contract Address</label>
+                        <div class="value" id="contractAddress" style="font-size: 0.9em; word-break: break-all;">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <label>Network</label>
+                        <div class="value" id="network">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <label>Deployer Address</label>
+                        <div class="value" id="deployerAddress" style="font-size: 0.9em; word-break: break-all;">Loading...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>➕ Add Liquidity</h2>
+                <form id="addLiquidityForm">
+                    <div class="form-group">
+                        <label>Token Amount (YUKI)</label>
+                        <input type="number" id="tokenAmount" step="0.000001" placeholder="Enter token amount" required>
+                    </div>
+                    <div class="form-group">
+                        <label>BNB Amount</label>
+                        <input type="number" id="bnbAmount" step="0.000001" placeholder="Enter BNB amount" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Slippage Tolerance (%)</label>
+                        <input type="number" id="slippageAdd" value="0.5" step="0.1" min="0.1" max="50" placeholder="0.5">
+                    </div>
+                    <button type="submit" class="btn">Add Liquidity</button>
+                </form>
+            </div>
+
+            <div class="section">
+                <h2>➖ Remove Liquidity</h2>
+                <form id="removeLiquidityForm">
+                    <div class="form-group">
+                        <label>LP Token Amount</label>
+                        <input type="number" id="lpTokenAmount" step="0.000001" placeholder="Enter LP token amount" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Slippage Tolerance (%)</label>
+                        <input type="number" id="slippageRemove" value="0.5" step="0.1" min="0.1" max="50" placeholder="0.5">
+                    </div>
+                    <button type="submit" class="btn btn-danger">Remove Liquidity</button>
+                </form>
+            </div>
+
+            <div class="section">
+                <h2>💸 Send Tokens</h2>
+                <form id="transferForm">
+                    <div class="form-group">
+                        <label>Recipient Address</label>
+                        <input type="text" id="transferTo" placeholder="0x..." required>
+                    </div>
+                    <div class="form-group">
+                        <label>Amount (YUKI)</label>
+                        <input type="number" id="transferAmount" step="0.000001" placeholder="Enter amount" required>
+                    </div>
+                    <button type="submit" class="btn" style="background: #17a2b8;">Send Tokens</button>
+                </form>
+            </div>
+
+            <div class="section">
+                <h2>📤 Batch Send Tokens</h2>
+                <p style="margin-bottom: 15px; color: #666; font-size: 0.9em;">
+                    Send tokens to multiple addresses. Format: address,amount (one per line)
+                </p>
+                <form id="batchTransferForm">
+                    <div class="form-group">
+                        <label>Recipients (Address,Amount)</label>
+                        <textarea id="batchTransfers" rows="5" placeholder="0x1234...,1000000&#10;0x5678...,500000&#10;0x9abc...,250000" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 0.9em; font-family: monospace;" required></textarea>
+                        <small style="color: #666;">Example: 0x1234...,1000000 (one per line)</small>
+                    </div>
+                    <button type="submit" class="btn" style="background: #17a2b8;">Batch Send Tokens</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Update this URL to match your backend server
+        const API_URL = 'http://localhost:3000';
+        
+        // Load info on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            refreshInfo();
+        });
+
+        async function refreshInfo() {
+            // Show loading state
+            document.getElementById('tokenBalance').textContent = 'Loading...';
+            document.getElementById('bnbBalance').textContent = 'Loading...';
+            document.getElementById('lpBalance').textContent = 'Loading...';
+            document.getElementById('tokenPrice').textContent = 'Loading...';
+            document.getElementById('tokenName').textContent = 'Loading...';
+            document.getElementById('tokenSymbol').textContent = 'Loading...';
+            document.getElementById('totalSupply').textContent = 'Loading...';
+            document.getElementById('contractAddress').textContent = 'Loading...';
+            document.getElementById('network').textContent = 'Loading...';
+            document.getElementById('deployerAddress').textContent = 'Loading...';
+
+            try {
+                // Check if backend is running
+                const healthCheck = await fetch(`${API_URL}/health`);
+                if (!healthCheck.ok) {
+                    throw new Error('Backend server is not responding');
+                }
+
+                // Get liquidity info
+                try {
+                    const response = await fetch(`${API_URL}/api/liquidity/info`);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        document.getElementById('tokenBalance').textContent = 
+                            parseFloat(result.data.tokenBalance).toLocaleString() + ' YUKI';
+                        document.getElementById('bnbBalance').textContent = 
+                            parseFloat(result.data.bnbBalance).toFixed(4) + ' BNB';
+                        document.getElementById('lpBalance').textContent = 
+                            parseFloat(result.data.lpBalance || 0).toLocaleString() + ' LP';
+                    } else {
+                        document.getElementById('tokenBalance').textContent = 'Error: ' + (result.error || 'Unknown error');
+                        document.getElementById('bnbBalance').textContent = 'Error';
+                        document.getElementById('lpBalance').textContent = 'Error';
+                    }
+                } catch (error) {
+                    console.error('Error fetching liquidity info:', error);
+                    document.getElementById('tokenBalance').textContent = 'Error loading';
+                    document.getElementById('bnbBalance').textContent = 'Error loading';
+                    document.getElementById('lpBalance').textContent = 'Error loading';
+                }
+
+                // Get token price
+                try {
+                    const priceResponse = await fetch(`${API_URL}/api/price`);
+                    if (priceResponse.ok) {
+                        const priceResult = await priceResponse.json();
+                        if (priceResult.success) {
+                            document.getElementById('tokenPrice').textContent = 
+                                '$' + priceResult.data.price.priceInUSD.toFixed(6);
+                        } else {
+                            document.getElementById('tokenPrice').textContent = 'N/A';
+                        }
+                    } else {
+                        document.getElementById('tokenPrice').textContent = 'N/A';
+                    }
+                } catch (error) {
+                    console.error('Error fetching price:', error);
+                    document.getElementById('tokenPrice').textContent = 'N/A';
+                }
+
+                // Get token information
+                try {
+                    const tokenInfoResponse = await fetch(`${API_URL}/api/token/info`);
+                    if (!tokenInfoResponse.ok) {
+                        throw new Error(`HTTP error! status: ${tokenInfoResponse.status}`);
+                    }
+                    const tokenInfoResult = await tokenInfoResponse.json();
+                    if (tokenInfoResult.success) {
+                        const info = tokenInfoResult.data;
+                        document.getElementById('tokenName').textContent = info.name || 'N/A';
+                        document.getElementById('tokenSymbol').textContent = info.symbol || 'N/A';
+                        document.getElementById('totalSupply').textContent = 
+                            parseFloat(info.totalSupply).toLocaleString() + ' ' + (info.symbol || '');
+                        document.getElementById('contractAddress').textContent = info.contractAddress || 'N/A';
+                        document.getElementById('network').textContent = (info.network || 'N/A').toUpperCase();
+                        document.getElementById('deployerAddress').textContent = info.deployerAddress || 'N/A';
+                    } else {
+                        document.getElementById('tokenName').textContent = 'Error: ' + (tokenInfoResult.error || 'Unknown error');
+                        document.getElementById('tokenSymbol').textContent = 'Error';
+                        document.getElementById('totalSupply').textContent = 'Error';
+                        document.getElementById('contractAddress').textContent = 'Error';
+                        document.getElementById('network').textContent = 'Error';
+                        document.getElementById('deployerAddress').textContent = 'Error';
+                    }
+                } catch (error) {
+                    console.error('Error fetching token info:', error);
+                    document.getElementById('tokenName').textContent = 'Error loading';
+                    document.getElementById('tokenSymbol').textContent = 'Error loading';
+                    document.getElementById('totalSupply').textContent = 'Error loading';
+                    document.getElementById('contractAddress').textContent = 'Error loading';
+                    document.getElementById('network').textContent = 'Error loading';
+                    document.getElementById('deployerAddress').textContent = 'Error loading';
+                }
+            } catch (error) {
+                console.error('Error refreshing info:', error);
+                const errorMsg = error.message || 'Failed to connect to backend';
+                showError('Cannot connect to backend server. Make sure it\'s running on ' + API_URL + '. Error: ' + errorMsg);
+                
+                // Set all fields to show connection error
+                document.getElementById('tokenBalance').textContent = 'Backend offline';
+                document.getElementById('bnbBalance').textContent = 'Backend offline';
+                document.getElementById('lpBalance').textContent = 'Backend offline';
+                document.getElementById('tokenPrice').textContent = 'Backend offline';
+                document.getElementById('tokenName').textContent = 'Backend offline';
+                document.getElementById('tokenSymbol').textContent = 'Backend offline';
+                document.getElementById('totalSupply').textContent = 'Backend offline';
+                document.getElementById('contractAddress').textContent = 'Backend offline';
+                document.getElementById('network').textContent = 'Backend offline';
+                document.getElementById('deployerAddress').textContent = 'Backend offline';
+            }
+        }
+
+        document.getElementById('addLiquidityForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const tokenAmount = document.getElementById('tokenAmount').value;
+            const bnbAmount = document.getElementById('bnbAmount').value;
+            const slippageTolerance = parseFloat(document.getElementById('slippageAdd').value);
+
+            showLoading(true);
+            hideAlerts();
+
+            try {
+                const response = await fetch(`${API_URL}/api/liquidity/add`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        tokenAmount: parseFloat(tokenAmount),
+                        bnbAmount: parseFloat(bnbAmount),
+                        slippageTolerance: slippageTolerance
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showSuccess(`Liquidity added successfully! Transaction: ${result.data.transactionHash}`);
+                    document.getElementById('addLiquidityForm').reset();
+                    setTimeout(refreshInfo, 3000);
+                } else {
+                    showError(result.error || 'Failed to add liquidity');
+                }
+            } catch (error) {
+                showError('Error: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        document.getElementById('removeLiquidityForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const lpTokenAmount = document.getElementById('lpTokenAmount').value;
+            const slippageTolerance = parseFloat(document.getElementById('slippageRemove').value);
+
+            showLoading(true);
+            hideAlerts();
+
+            try {
+                const response = await fetch(`${API_URL}/api/liquidity/remove`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        lpTokenAmount: parseFloat(lpTokenAmount),
+                        slippageTolerance: slippageTolerance
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showSuccess(`Liquidity removed successfully! Transaction: ${result.data.transactionHash}`);
+                    document.getElementById('removeLiquidityForm').reset();
+                    setTimeout(refreshInfo, 3000);
+                } else {
+                    showError(result.error || 'Failed to remove liquidity');
+                }
+            } catch (error) {
+                showError('Error: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        document.getElementById('transferForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const to = document.getElementById('transferTo').value.trim();
+            const amount = document.getElementById('transferAmount').value;
+
+            if (!to.startsWith('0x') || to.length !== 42) {
+                showError('Invalid address format. Must start with 0x and be 42 characters.');
+                return;
+            }
+
+            showLoading(true);
+            hideAlerts();
+
+            try {
+                const response = await fetch(`${API_URL}/api/token/transfer`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        to: to,
+                        amount: parseFloat(amount)
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showSuccess(`Tokens sent successfully! Transaction: ${result.data.transactionHash}`);
+                    document.getElementById('transferForm').reset();
+                    setTimeout(refreshInfo, 3000);
+                } else {
+                    showError(result.error || 'Failed to send tokens');
+                }
+            } catch (error) {
+                showError('Error: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        document.getElementById('batchTransferForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const transfersText = document.getElementById('batchTransfers').value.trim();
+            
+            if (!transfersText) {
+                showError('Please enter at least one transfer');
+                return;
+            }
+
+            // Parse transfers
+            const lines = transfersText.split('\n').filter(line => line.trim());
+            const transfers = [];
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                const parts = line.split(',');
+                
+                if (parts.length !== 2) {
+                    showError(`Invalid format on line ${i + 1}. Use: address,amount`);
+                    return;
+                }
+                
+                const address = parts[0].trim();
+                const amount = parseFloat(parts[1].trim());
+                
+                if (!address.startsWith('0x') || address.length !== 42) {
+                    showError(`Invalid address on line ${i + 1}`);
+                    return;
+                }
+                
+                if (isNaN(amount) || amount <= 0) {
+                    showError(`Invalid amount on line ${i + 1}`);
+                    return;
+                }
+                
+                transfers.push({ address, amount });
+            }
+
+            if (transfers.length === 0) {
+                showError('No valid transfers found');
+                return;
+            }
+
+            showLoading(true);
+            hideAlerts();
+
+            try {
+                const response = await fetch(`${API_URL}/api/token/batch-transfer`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        transfers: transfers
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    const summary = result.data;
+                    showSuccess(
+                        `Batch transfer completed! ` +
+                        `Successful: ${summary.successful}, ` +
+                        `Failed: ${summary.failed} ` +
+                        `(Total: ${summary.total})`
+                    );
+                    document.getElementById('batchTransferForm').reset();
+                    setTimeout(refreshInfo, 3000);
+                } else {
+                    showError(result.error || 'Failed to batch transfer tokens');
+                }
+            } catch (error) {
+                showError('Error: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        function showSuccess(message) {
+            const alert = document.getElementById('successAlert');
+            alert.textContent = message;
+            alert.classList.add('show');
+            setTimeout(() => alert.classList.remove('show'), 10000);
+        }
+
+        function showError(message) {
+            const alert = document.getElementById('errorAlert');
+            alert.textContent = message;
+            alert.classList.add('show');
+            setTimeout(() => alert.classList.remove('show'), 10000);
+        }
+
+        function hideAlerts() {
+            document.getElementById('successAlert').classList.remove('show');
+            document.getElementById('errorAlert').classList.remove('show');
+        }
+
+        function showLoading(show) {
+            const loading = document.getElementById('loading');
+            if (show) {
+                loading.classList.add('show');
+            } else {
+                loading.classList.remove('show');
+            }
+        }
+    </script>
+</body>
+</html>
+
